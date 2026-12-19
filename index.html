@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MoAI – ကိုကြီးရဲ့ AI မိတ်ဆွေ</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111b2d;--line:#263956;--cyan:#5ee7ff;--muted:#9fb0c9}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 20%,#142b48 0,#080d18 58%);font-family:system-ui,"Noto Sans Myanmar",sans-serif;color:#eef7ff;display:flex;justify-content:center;padding:22px 14px}
+main{width:min(680px,100%)}header{text-align:center;margin:10px 0 18px}h1{font-size:27px;margin:0;color:var(--cyan)}header p{color:var(--muted);margin:7px 0}
+.robot{height:190px;display:flex;align-items:center;justify-content:center;margin:12px auto 18px}
+.face{width:230px;height:150px;border:2px solid #3c91b4;border-radius:48px;background:linear-gradient(145deg,#182b46,#0b1425);box-shadow:0 0 35px #27cfff24,inset 0 0 25px #4edfff12;display:flex;align-items:center;justify-content:center;gap:38px;position:relative}
+.eye{width:42px;height:55px;border-radius:50%;background:linear-gradient(#8af4ff,#2a9fd1);box-shadow:0 0 20px #50dfff;animation:blink 5s infinite}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
+.mouth{position:absolute;bottom:25px;width:48px;height:7px;border-radius:10px;background:#55dfff;box-shadow:0 0 12px #55dfff}
+.panel{background:#101a2b;border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:0 15px 45px #0005}
+#status{color:var(--cyan);font-size:13px;text-align:center;margin:0 0 10px}
+#chat{height:290px;overflow:auto;padding:4px 2px 12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:11px 13px;border-radius:14px;white-space:pre-wrap;line-height:1.5;font-size:14px}
+.me{align-self:flex-end;background:#17435b}.bot{align-self:flex-start;background:#1a2940;border:1px solid #2b4260}
+.controls{display:flex;gap:8px;margin-top:10px}input{min-width:0;flex:1;background:#0a1220;color:white;border:1px solid #304764;border-radius:12px;padding:13px;font-size:15px}
+button,select{border:0;border-radius:12px;padding:11px 14px;background:#176487;color:white;font-weight:650;font-size:14px}
+button:disabled{opacity:.5}select{background:#1b2d46;border:1px solid #304764}
+.small{color:var(--muted);font-size:12px;text-align:center;margin:12px 0 0}
+</style>
+</head>
+<body><main>
+<header><h1>MoAI</h1><p>ကိုကြီးရဲ့ AI မိတ်ဆွေ</p></header>
+<div class="robot"><div class="face"><div class="eye"></div><div class="eye"></div><div class="mouth"></div></div></div>
+<section class="panel">
+<p id="status">အဆင်သင့်ပါပြီ ကိုကြီး။ စကားပြောကြရအောင်။</p>
+<div id="chat"><div class="msg bot">မင်္ဂလာပါ ကိုကြီး။ ကျွန်တော် MoAI ပါ။ ဘာအကြောင်းပြောချင်လဲ။</div></div>
+<div class="controls">
+<input id="message" placeholder="MoAI ကို စာရေးပြီး မေးပါ…" autocomplete="off">
+<button id="send">ပို့မယ်</button>
+</div>
+<div class="controls">
+<button id="listen">🎙️ အသံနဲ့ပြောမယ်</button>
+<button id="stop">အသံရပ်မယ်</button>
+<select id="lang" aria-label="Language"><option value="my-MM">မြန်မာ</option><option value="th-TH">ไทย</option><option value="en-US">English</option></select>
+</div>
+<p class="small">အသံမှတ်သားမှုသည် ဖုန်း Browser ပေါ်မူတည်၍ ရနိုင်/မရနိုင်ပါ။</p>
+</section>
+</main>
+<script>
+const chat=document.getElementById('chat'), input=document.getElementById('message'), statusEl=document.getElementById('status');
+function add(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function speak(text){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=document.getElementById('lang').value;window.speechSynthesis.speak(u);}
+async function send(){const message=input.value.trim();if(!message)return;add(message,'me');input.value='';document.getElementById('send').disabled=true;statusEl.textContent='MoAI စဉ်းစားနေပါတယ်…';
+try{const r=await fetch('/.netlify/functions/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});const data=await r.json();if(!r.ok)throw new Error(data.error||'တစ်ခုခုမှားနေပါတယ်');add(data.reply,'bot');speak(data.reply);statusEl.textContent='ပြန်ဖြေပြီးပါပြီ ကိုကြီး။';}
+catch(e){add('တောင်းပန်ပါတယ် ကိုကြီး။ '+e.message,'bot');statusEl.textContent='ချိတ်ဆက်မှုကို စစ်ဆေးပေးပါ။';}
+finally{document.getElementById('send').disabled=false;}}
+document.getElementById('send').onclick=send;input.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+document.getElementById('stop').onclick=()=>window.speechSynthesis?.cancel();
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+document.getElementById('listen').onclick=()=>{if(!SR){statusEl.textContent='ဒီ Browser မှာ အသံမှတ်သားမှု မရနိုင်ပါ။ Keyboard မိုက်ခရိုဖုန်းကို သုံးနိုင်ပါတယ်။';return;}
+const rec=new SR();rec.lang=document.getElementById('lang').value;rec.onstart=()=>statusEl.textContent='နားထောင်နေပါတယ်…';rec.onresult=e=>{input.value=e.results[0][0].transcript;statusEl.textContent='အသံကို စာသားပြောင်းပြီးပါပြီ။';};rec.onerror=()=>statusEl.textContent='မိုက်ခရိုဖုန်း သို့မဟုတ် Browser ခွင့်ပြုချက်ကို စစ်ပါ။';rec.start();};
+</script></body></html>
